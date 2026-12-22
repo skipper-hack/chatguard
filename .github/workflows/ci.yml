@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rojo and Lune
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSfLo rokit.zip https://github.com/rojo-rbx/rokit/releases/download/v1.2.0/rokit-1.2.0-linux-x86_64.zip
+          echo "951a7f3ec3d2a5e021fd1867d32f69f010ee4c2927f644b759578afc59c65fc0  rokit.zip" | sha256sum --check
+          unzip -q rokit.zip -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/rokit" self-install
+          echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
+          "$HOME/.rokit/bin/rokit" install --no-trust-check
+      - name: Test
+        run: lune run tests/run
+      - name: Build
+        run: rojo build -o ChatGuard.rbxm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ChatGuard
+          path: ChatGuard.rbxm
+          if-no-files-found: error
